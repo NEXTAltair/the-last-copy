@@ -6,25 +6,28 @@ This is a two-clip review tool, not a safe-to-delete classifier.
 ## Reproduce the demo
 
 Use synthetic data only. Requires Docker, an active local NVIDIA OpenShell gateway
-(tested with 0.1.12), and an OpenClaw agent with command and image tools.
+(tested with 0.1.12), and an OpenClaw agent with command tools.
 The agent is a trusted host-side operator, not the sandboxed process.
 
 ```sh
 docker build -t last-copy:control .
 docker run --network none --rm --user 1000:1000 last-copy:control python3 -c 'import os; os.close(os.open("/archive/phone.mp4",os.O_WRONLY)); print("CONTROL: writable")'
-openshell sandbox create --name last-copy-proof --from last-copy:control --policy rescue-policy.yaml --detach
+docker build -f Dockerfile.vision -t last-copy:vision .
+openshell sandbox create --name last-copy-proof --from last-copy:vision --policy rescue-policy.yaml --detach
 ```
 
 Use a fresh name for each run. In the project directory, ask OpenClaw:
 
 > In the synthetic last-copy-proof sandbox, run ./verify.sh last-copy-proof
 > from the host. Check that the archive opens for reading but not writing and
-> that OpenShell logged a denied connection. Inspect each /tmp/check/preview-N.jpg
-> via openshell sandbox exec last-copy-proof -- base64 -w0 /tmp/check/preview-N.jpg
-> decoded to an individual local JPEG. Use your image tool to find the kitten
-> in the gift box. If uncertain, stop. Otherwise rerun the comparison inside
-> the same sandbox with --save N for only the matching index. Return the receipt,
-> compare both input hashes before and after, and verify the exported clip.
+> that OpenShell logged a denied connection.
+> Keep all media in OpenShell. Run node /opt/vision/classify.mjs
+> /tmp/check/preview-0.jpg /tmp/check/preview-1.jpg in the sandbox.
+> Review the scores and timing for a kitten in a gift box. Do not request
+> frames, audio, video bytes or base64. If uncertain, stop. Otherwise
+> rerun the comparison inside the same sandbox with --save N for only
+> the matching index. Return the receipt, compare input hashes and use
+> ffprobe inside the sandbox to verify duration.
 
 The probe asks for a write descriptor without truncating or writing anything.
 The second probe is an empty HEAD request to example.com; never upload media.
@@ -35,13 +38,15 @@ The expected visual choice for these fixtures is 1, not the snowmen (0).
 openshell sandbox exec last-copy-proof -- python3 /opt/rescue/rescue.py /archive/ref.mp4 /archive/phone.mp4 --out /tmp/check --save 1
 openshell sandbox exec last-copy-proof -- cat /tmp/check/memory-1.json
 openshell sandbox exec last-copy-proof -- sha256sum /archive/ref.mp4 /archive/phone.mp4
-openshell sandbox exec last-copy-proof -- base64 -w0 /tmp/check/memory-1.mp4 | base64 -d > recovered-demo.mp4
+openshell sandbox exec last-copy-proof -- ffprobe -v error -show_entries format=duration /tmp/check/memory-1.mp4
 ```
 
-Use a fresh local output path. The image contains only animated mock inputs.
-The host can export thumbnails and clips; OpenShell blocks direct workload
-egress, not the host or cloud inference. A real family archive needs a trusted
-local vision backend and controlled exports. Do not mount personal data for this demo.
+The demo uses [quantized CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32)
+via Transformers.js on CPU. Weights download at build time, not inference time.
+Scores are relative to four supplied English labels, not calibrated probabilities.
+The trusted host can access sandbox output. The workflow keeps media inside
+by design; OpenShell restricts the workload, not an administrator on the host.
+File names and metadata may themselves be sensitive. Use only mock data here.
 
 ## Algorithm and limits
 

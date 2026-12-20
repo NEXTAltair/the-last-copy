@@ -1,7 +1,7 @@
 version: 1
 filesystem_policy:
   include_workdir: true
-  read_only: [/archive, /opt/rescue, /opt/vision, /opt/vision, /bin, /usr, /lib, /proc, /dev/urandom, /var/log, /etc/ssl, /etc/resolv.conf, /etc/nsswitch.conf, /etc/hosts, /etc/passwd, /etc/group, /etc/localtime, /etc/profile, /etc/bash.bashrc, /etc/profile.d]
+  read_only: [/archive, /opt/rescue, /opt/vision, /bin, /usr, /lib, /proc, /dev/urandom, /var/log, /etc/ssl, /etc/resolv.conf, /etc/nsswitch.conf, /etc/hosts, /etc/passwd, /etc/group, /etc/localtime, /etc/profile, /etc/bash.bashrc, /etc/profile.d]
   read_write: [/tmp, /dev/null]
 landlock:
   compatibility: hard_requirement

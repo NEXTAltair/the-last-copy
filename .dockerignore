@@ -6,3 +6,4 @@
 !package*.json
 !classify.mjs
 !prepare.sh
+!meta.py
