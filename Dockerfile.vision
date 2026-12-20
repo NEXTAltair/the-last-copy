@@ -1,0 +1,7 @@
+FROM node:22-bookworm-slim AS local
+WORKDIR /opt/vision
+COPY package*.json prepare.sh classify.mjs meta.py ./
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && npm ci --ignore-scripts --no-audit --no-fund && sh prepare.sh
+FROM last-copy:control
+COPY --from=local /usr/local/bin/node /usr/local/bin/node
+COPY --from=local /opt/vision /opt/vision

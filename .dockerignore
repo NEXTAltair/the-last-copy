@@ -1,0 +1,9 @@
+*
+!fixture.py
+!rescue.py
+!Dockerfile
+!Dockerfile.vision
+!package*.json
+!classify.mjs
+!prepare.sh
+!meta.py

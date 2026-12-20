@@ -1,3 +1,6 @@
 .agents/worktree/
 __pycache__/
 run/
+
+node_modules/
+models/
