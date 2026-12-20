@@ -47,6 +47,11 @@ def compare(ref, other):
                 matched_fraction=round(overlap, 3), candidates=hits)
 
 
+def digest(path):
+    with path.open("rb") as media:
+        return hashlib.file_digest(media, "sha256").hexdigest()
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("reference", type=Path)
@@ -61,18 +66,20 @@ def main():
         if result["status"] == "compare":
             for i, (a,b) in enumerate(result["candidates"]):
                 if args.save is None:
+                    if (args.out/f"preview-{i}.jpg").exists():
+                        p.error("Preview exists. Choose a fresh output directory.")
                     ff("-ss", str((a+b)/2), "-i", src, "-frames:v", "1",
                        "-vf", "scale=320:-2", args.out/f"preview-{i}.jpg")
                 elif i == args.save:
                     dest = args.out/f"memory-{i}.mp4"
+                    if dest.exists() or dest.with_suffix(".json").exists():
+                        p.error("Clip or receipt exists. Choose a fresh output directory.")
                     ff("-ss", str(a), "-i", src, "-t", str(b-a), "-map", "0:V:0",
                        "-map", "0:a?", "-map_metadata", "-1", "-map_chapters", "-1",
                        "-c:v", "libx264", "-crf", "16", "-c:a", "aac", dest)
                     result["saved"] = dest.name
-                    with src.open("rb") as media:
-                        digest = hashlib.file_digest(media, "sha256").hexdigest()
                     with dest.with_suffix(".json").open("x") as log:
-                        json.dump(dict(source_sha256=digest, start=a, end=b,
+                        json.dump(dict(source_sha256=digest(src), reference_sha256=digest(args.reference), start=a, end=b,
                                        clip=dest.name), log, indent=2)
     print(json.dumps(result))
     if args.save is not None and "saved" not in result:
